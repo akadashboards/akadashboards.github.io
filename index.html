@@ -5,12 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboards</title>
 <style>
-  :root { color-scheme: light dark; --bg:#0f1c1a; --card:#16262a; --text:#e7f2ee; --muted:#9db3ad; --accent:#8ee6b8; --line:#2b3f40; }
-  @media (prefers-color-scheme: light) { :root { --bg:#f4f7f6; --card:#ffffff; --text:#14201e; --muted:#5b6d69; --accent:#167a4d; --line:#dbe4e1; } }
+  :root { color-scheme: dark; --bg:#0f1c1a; --card:#16262a; --text:#e7f2ee; --muted:#9db3ad; --accent:#8ee6b8; --line:#2b3f40; }
+  :root[data-theme="light"] { color-scheme: light; --bg:#f4f7f6; --card:#ffffff; --text:#14201e; --muted:#5b6d69; --accent:#167a4d; --line:#dbe4e1; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme]) { color-scheme: light; --bg:#f4f7f6; --card:#ffffff; --text:#14201e; --muted:#5b6d69; --accent:#167a4d; --line:#dbe4e1; } }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
   main { max-width:720px; margin:0 auto; padding:48px 20px; }
-  h1 { font-size:2rem; margin:0 0 8px; letter-spacing:.02em; }
+  .title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
+  h1 { font-size:2rem; margin:0; letter-spacing:.02em; }
+  .theme-control:not([hidden]) { display:inline-flex; flex-shrink:0; border-radius:9px; background:#1c1e20; }
+  .theme-control button { display:grid; place-items:center; width:28px; min-height:28px; padding:0; border:1px solid transparent; border-radius:9px; background:transparent; color:#a0a4a8; cursor:pointer; }
+  .theme-control svg { display:block; width:14px; height:14px; }
+  .theme-control button:hover { background:#282b2e; color:#f3f4f5; }
+  .theme-control button[aria-pressed="true"] { border-color:#606469; background:#17191b; color:#f3f4f5; }
+  :root[data-theme="light"] .theme-control { background:#e7e9eb; }
+  :root[data-theme="light"] .theme-control button { color:#535960; }
+  :root[data-theme="light"] .theme-control button:hover { background:#dce0e4; color:#202428; }
+  :root[data-theme="light"] .theme-control button[aria-pressed="true"] { border-color:#858b92; background:#fafbfc; color:#202428; }
   p { color:var(--muted); margin:0 0 32px; }
   ul { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
   a.card { display:block; padding:18px 20px; background:var(--card); border:1px solid var(--line); border-radius:14px; color:inherit; text-decoration:none; }
@@ -21,11 +32,53 @@
 </head>
 <body>
 <main>
-  <h1>Dashboards</h1>
+  <div class="title-row">
+    <h1>Dashboards</h1>
+    <div class="theme-control" id="theme" role="group" aria-label="Appearance" hidden>
+      <button type="button" value="light" aria-label="Light theme" title="Light theme" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+      </button>
+      <button type="button" value="dark" aria-label="Dark theme" title="Dark theme" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.2A8.5 8.5 0 0 1 10.8 3.2 8.5 8.5 0 1 0 20.8 13.2Z"></path></svg>
+      </button>
+    </div>
+  </div>
   <p>Select a dashboard.</p>
   <ul>
     <li><a class="card" href="/iwb-stock-sheet/"><span class="name">IWB Stock Sheet</span><span class="desc">Company score cards, potential allocations, and intrinsic value calculations.</span></a></li>
   </ul>
 </main>
+<script>
+  const themeKey = 'akadashboards-theme';
+  const deviceTheme = matchMedia('(prefers-color-scheme: dark)');
+  const themeControl = document.getElementById('theme');
+  const buttons = themeControl.querySelectorAll('button');
+  let themePreference;
+  try {
+    const savedTheme = localStorage.getItem(themeKey);
+    if (savedTheme === 'light' || savedTheme === 'dark') themePreference = savedTheme;
+  } catch (error) {
+    console.warn('Theme preference could not be loaded.', error);
+  }
+  function applyTheme() {
+    const theme = themePreference ?? (deviceTheme.matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = theme;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === theme));
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      themePreference = button.value;
+      applyTheme();
+      try {
+        localStorage.setItem(themeKey, themePreference);
+      } catch (error) {
+        console.warn('Theme preference could not be saved.', error);
+      }
+    });
+  }
+  deviceTheme.addEventListener('change', applyTheme);
+  applyTheme();
+  themeControl.hidden = false;
+</script>
 </body>
 </html>
